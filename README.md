@@ -147,4 +147,5 @@ MySQL 8.0, MySQL Workbench — window functions, CTEs, `CASE`, `NULLIF`,
 
 ## Author
 
-Sheriff Balogun — [www.linkedin.com/in/sheriff-o-balogun](https://www.linkedin.com/in/sheriff-o-balogun) — Civil engineer transitioning to data analytics.
+Sheriff Balogun — [www.linkedin.com/in/sheriff-o-balogun](https://www.linkedin.com/in/sheriff-o-balogun) — Civil engineer transitioning to data analytics.#   m a j i - n d o g o - w a t e r - a c c e s s - p o w e r b i  
+ 
