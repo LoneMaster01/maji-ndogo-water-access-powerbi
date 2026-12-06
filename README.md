@@ -1,151 +1,83 @@
-# Maji Ndogo Water Access — SQL Analysis
+# Maji Ndogo Water Access — Executive Power BI Dashboard
 
-End-to-end SQL analysis of a national water survey (~27 million citizens,
-2.5 years of field data), identifying which water sources serve the most
-people, where queues are worst, and what repairs would have the highest impact.
+Interactive multi-page Power BI report analyzing national water infrastructure, shared-tap queue bottlenecks, well contamination, and water-collection safety across Maji Ndogo (~28 million citizens).
 
-## Background
+Developed as an applied data visualization capstone during the **ALX Data Science Program**, translating complex relational survey data into an executive decision-support dashboard.
 
-Maji Ndogo is a fictional country whose water crisis was documented by
-field surveyors. This project analyses that survey data to answer:
+*(Companion project to my [Maji Ndogo SQL Analysis] https://github.com/LoneMaster01/maji-ndogo-water-analysis.git, which covers the initial database auditing, forensic corruption analysis, and engineering job prioritization.)*
 
-**Where should limited repair resources go first?**
+## Problem Statement
 
-## Dataset
+Field teams surveyed tens of thousands of water sources across five provinces (**Akatsi**, **Amanzi**, **Hawassa**, **Kilimani**, and **Sokoto**). Leadership needed a unified, self-service report to answer four operational questions:
 
-Eight tables: `employee`, `location`, `visits`, `water_source`,
-`water_quality`, `well_pollution`, `global_water_access`, `data_dictionary`.
+1. **Access & Infrastructure:** Which provinces and towns rely most heavily on unsafe or broken water sources?
+2. **Queue Burden:** Who bears the brunt of long wait times, and when do queues peak?
+3. **Water Quality:** How is chemical vs. biological contamination distributed across wells?
+4. **Collector Safety:** Where and when are water collectors most vulnerable to crime?
 
-Core columns: `source_id`, `type_of_water_source`, `number_of_people_served`,
-`time_in_queue`, `time_of_record`, `biological`, `province_name`, `town_name`.
+---
 
-## Approach
+## Data Modeling & Preparation (Power Query & Model View)
 
-### Part 1 — Data exploration and quality audit
+Rather than relying on a single flat table, this report integrates multiple fact and dimension tables (`visits`, `location`, `water_source`, `well_pollution`, `queue_composition`, and `water_source_related_crime`) into a **multi-star schema**:
 
-| Step | What I did |
-|---|---|
-| **Exploration** | Listed all tables with `SHOW TABLES`; sampled each with `SELECT * ... LIMIT 5`; identified 5 water source types |
-| **Quality audit** | Cross-checked `well_pollution` records where `results = 'Clean'` but `biological > 0.01` — found **38 misclassified rows** |
-| **Root cause** | Some records had `description` beginning with the word "Clean" (e.g. `'Clean Bacteria: E. coli'`), and data-entry staff used that prefix instead of the actual `biological` value to set `results` |
-| **Deeper audit** | After fixing results, corrected an escaping bug in my own audit query (`Clean\_%` → `Clean %`) which had been silently matching nothing — revealed **26 more misclassified descriptions** |
-| **Safe cleaning** | Applied all `UPDATE` statements to a copy table first, verified with a `SELECT` audit query, then applied to the live table |
+* **Header & Column Cleanup (Power Query):** Promoted malformed headers on `location`, removed redundant index columns (`Column1`) from `queue_composition` and `water_source_related_crime`, and extracted `day_name` and `hour_of_day` columns from timestamps for temporal analysis.
+* **Resolving Many-to-Many Relationships:** Linked `water_source_related_crime` (`loc_id`) through `location` (`location_id`) rather than directly to `visits`, avoiding ambiguous many-to-many filtering across 10 years of historical crime records.
+* **Filter Propagation:** Configured single-directional filtering on 1-to-many relationships to preserve model integrity, with targeted bi-directional filtering between `visits` and `water_source` so provincial slicers dynamically filter source types.
 
-### Part 2 — Analysis
+---
 
-| Step | What I did |
-|---|---|
-| **Cleaning** | Generated employee emails with `CONCAT`/`LOWER`/`REPLACE`; fixed phone numbers with `TRIM` |
-| **Location analysis** | Counted sources per town, province, and location type; calculated rural vs urban split |
-| **Source analysis** | Counted sources by type, averaged people per source, calculated total population served, ranked by impact using `RANK()` |
-| **Queue analysis** | Survey duration with `DATEDIFF`; average queue time with `NULLIF` to exclude zero-queue sources; queue times by day and hour |
-| **Pivot table in SQL** | Built a day-of-week × hour-of-day matrix using `CASE` inside `AVG` (conditional aggregation) |
+## Dashboard Pages & Key Insights
 
-## Data quality verification
+### Page 1 — National Water Access & Infrastructure
+![National Water Access Overview](images/01_water_sources.png)
 
-## Data quality verification
+* **Rural Concentration:** **63.85%** of Maji Ndogo's ~28M population lives in rural areas, increasing repair and logistics complexity.
+* **High-Risk Reliance:** Over **17,000 wells** make up **43%** of all water sources, while shared taps and broken home taps carry the heaviest population burden.
+* **Town-Level Hotspots:** Towns such as **Harare**, **Amina**, and **Lusaka** account for the highest concentration of water sources requiring intervention.
 
-After all corrections, the audit query returns zero rows — every record
-in `well_pollution` now agrees with its own measurement:
+---
 
-![Verification: 0 remaining bugs](outputs/01_verification_zero_rows.png)
+### Page 2 — Shared-Tap Queue Times & Gender Burden
+![Shared-Tap Queue Times](images/02_queue_times.png)
 
-Phone number cleanup also verified — every number is now the expected
-12 characters, with no trailing spaces:
+* **Disproportionate Gender Burden:** Nationally, **women bear 66%** of total time spent queuing at shared taps (compared to **24% men** and **10% children**).
+* **The Amanzi Reversal:** Filtering to **Amanzi** reveals a sharp demographic flip—men make up the majority of shared-tap queues in Amanzi, directly correlating with lower female crime victimization in that province.
+* **Weekend Bottlenecks:** Average shared-tap wait times spike to **246 minutes on Saturdays** (nearly triple Sunday's **82 minutes**), with **Kilimani (1.01M mins)** and **Akatsi (0.85M mins)** carrying the highest cumulative wait burden.
 
-![Phone number length verification](outputs/02_cleaning_verification.png)
+---
 
-## Field team highlights
+### Page 3 — Well Contamination & Water Quality
+![Well Contamination Analysis](images/03_well_pollution.png)
 
-Top 3 surveyors by number of visits — three people who completed over
-18% of the entire survey between them:
+* **Widespread Contamination:** Out of **17.4K tested wells**, **72% (12.5K)** are unsafe—split between **chemical contamination (41% / 7.1K)** and **biological contamination (31% / 5.4K)**. Only **28% (4.9K)** meet clean water standards.
+* **The Akatsi Anomaly:** While **Akatsi** maintains one of the highest shares of clean wells, biological contamination is minimal—meaning nearly all of Akatsi's polluted wells require **chemical treatment (RO filters)** rather than biological (UV) filtration.
 
-![Top surveyors by visit count](outputs/03_top_surveyors.png)
+---
 
-Full contact details for the top 3 — cleaned names, emails, and phone
-numbers ready for President Naledi's commendation messages:
+### Page 4 — Water-Collection Crime & Safety Risk
+![Crime Related to Water Collection](images/04_crime_analysis.png)
 
-![Surveyor contact details](outputs/04_surveyor_details.png)
+* **Gender Disparity:** Women account for **64%** of victims in water-collection-related crimes—more than double the risk faced by men—with **harassment** and **sexual assault** representing the most frequent offenses.
+* **High-Risk Windows:** Crime incidents surge on **Fridays and Saturdays** and peak late at night around **22:00**, underscoring the safety urgency of reducing queue wait times and expanding nearby water access.
 
-Full audit narrative: see [`02_data_quality_audit.sql`](02_data_quality_audit.sql).
+---
 
-### Part 3 — Forensic Analysis: The Auditor's Report
+## Design & UX Decisions
 
-After the initial water access analysis, an independent audit was conducted to verify the integrity of the surveyor data. By joining the auditor's re-examined scores to the original surveyor scores via the `visits` table, I identified **102 records** where the recorded water quality score did not match the independent audit.
+* **Executive Dark-Mode System:** Built on a `#0D1B2A` canvas with `#1B263B` cards and a semantic 5-color palette (`#2DD4BF` Teal for clean/functional metrics, `#FB7185` Coral for high-risk/peak alerts, `#F59E0B` Amber for secondary warnings, `#3B82F6` Blue, and `#A78BFA` Violet).
+* **Interactive Province Pill Slicers:** Replaced repetitive oversized maps with synchronized province pill buttons (`Akatsi`, `Amanzi`, `Hawassa`, `Kilimani`, `Sokoto`) and dynamic KPI cards so decision-makers can compare any province against national benchmarks in one click.
 
-Using CTEs to calculate the average number of mistakes per employee, I filtered for surveyors with an above-average error rate. Cross-referencing their records with the auditor's raw field statements revealed a clear pattern of bribery and corruption ("cash" mentions).
+---
 
-**The Evidence:**
-Four field surveyors (Bello Azibo, Zuriel Matembo, Malachi Mavuso, and Lalitha Kaburi) were identified as suspects. They accounted for the highest number of incorrect scores, and *only* these four had statements alleging bribery. 
+## Tools & Skills Demonstrated
 
-You can review the forensic queries here: [`10_corruption_evidence.sql`](10_corruption_evidence.sql).
+* **Power BI Desktop:** Multi-star data modeling, relationship cardinality & cross-filter management, interactive button slicers, dynamic KPI cards, shape maps, and executive visual storytelling.
+* **Power Query (M):** Header promotion, schema cleanup, timestamp feature extraction (`day_name`, `hour_of_day`), and data type standardization.
 
-### Part 4 — From Analysis to Action
-
-The final phase of the project translated the historical analysis into an actionable operational plan. Using a master `combined_analysis_table` view, I built town-level and province-level pivot tables to identify exactly where the water access gaps were largest. 
-
-*   **Sokoto** relies heavily on river water (identified via the pivot table), indicating a need for immediate well-drilling.
-*   **Amanzi** has extensive home infrastructure, but the vast majority of it is broken, pointing to a systemic infrastructure failure rather than a lack of taps.
-
-**The Deliverable: The Engineering Job List**
-To make this data actionable, I created a `Project_progress` table to act as an automated job list for the engineering teams. Using complex `CASE` logic, the SQL script assigns specific interventions to over 25,000 water sources based on their profile:
-*   Contaminated wells are assigned UV or RO filters.
-*   Rivers are assigned new well-drilling projects.
-*   Shared taps with long queues are assigned a calculated number of new taps to install nearby (`FLOOR(time_in_queue / 30)`).
-*   Broken home taps are assigned to infrastructure diagnosis teams.
-
-Engineers can now update the `Source_status` in this table (from 'Backlog' to 'In progress' to 'Complete') as they work, providing real-time progress tracking for the President's office.
-
-Here is the town-level pivot analysis showing the percentage breakdown of water sources:
-
-![Town-level water source analysis](outputs/05_town_pivot_table.png)
-
-And here is a preview of the automated engineering job list generated by the `INSERT INTO` query:
-
-![Engineering job list generated by SQL](outputs/06_project_progress_jobs.png)
-
-Finally, the verification that all 25,398 actionable jobs were successfully inserted into the database:
-
-![Total jobs inserted into Project_progress](outputs/07_total_jobs_inserted.png)
-
-## Key findings
-
-- **60% of water sources are rural** — repair teams face harder logistics
-- **43% of citizens use shared taps** — about 2,000 people per tap on average
-- **31% have water infrastructure at home**, but **45% of those are broken**
-- **18% use wells**, and only **28% of wells are clean**
-- **Average queue time is 123 minutes** — four times the UN's 30-minute standard
-- **Saturday queues are ~2× weekday queues**; morning and evening are the busiest hours
-- **Wednesdays and Sundays have the shortest queues**
-- **Some records show queue times over 500 minutes** — 8+ hours for water
-
-## Important data caveat
-
-`tap_in_home` and `tap_in_home_broken` records are **not one row per household**.
-Surveyors combined ~160 nearby households into one record, so
-`number_of_people_served = 956` means roughly 160 homes × 6 people,
-not one tap serving 956 people individually. Any analysis of
-"people per tap" must account for this — otherwise the average is
-inflated by ~100×.
-On average, one `tap_in_home` record represents ~107 households
-(644 people ÷ 6 per household), not a single tap.
-
-This is documented in `02_data_quality_audit.sql` because it materially
-affects interpretation.
-
-## Recommendations
-
-1. **Fix shared taps first** — they serve the most people per intervention
-2. **Repair broken home infrastructure** — one repair can relieve queue pressure for an entire neighbourhood
-3. **Install UV/RO filters on wells** — cheapest way to make existing water safe
-4. **Dispatch tankers to Saturday peak hours** as a short-term fix while taps are installed
-
-## Tools used
-
-MySQL 8.0, MySQL Workbench — window functions, CTEs, `CASE`, `NULLIF`,
-`RANK`, date-time functions, conditional aggregation, `LIKE`-based cleaning.
+*(Note: This repository covers Phases 1–2 of the visualization build. Phase 3–4 updates—including custom DAX measures, infrastructure repair budgeting, and project completion tracking—will be committed as the next milestone.)*
 
 ## Author
 
-Sheriff Balogun — [www.linkedin.com/in/sheriff-o-balogun](https://www.linkedin.com/in/sheriff-o-balogun) — Civil engineer transitioning to data analytics.#   m a j i - n d o g o - w a t e r - a c c e s s - p o w e r b i  
- 
+**Sheriff Balogun** — Civil Engineer & Data Analyst (ALX Data Science Fellow)  
+[LinkedIn](https://www.linkedin.com/in/sheriff-o-balogun) | [SQL Repository] https://github.com/LoneMaster01/maji-ndogo-water-analysis.git
