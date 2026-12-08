@@ -1,0 +1,104 @@
+{
+  "name": "Maji Ndogo Dark Executive",
+  "dataColors": [
+    "#2DD4BF",
+    "#FB7185",
+    "#3B82F6",
+    "#F59E0B",
+    "#A78BFA",
+    "#10B981",
+    "#EC4899",
+    "#6366F1"
+  ],
+  "background": "#0D1B2A",
+  "foreground": "#F8FAFC",
+  "tableAccent": "#2DD4BF",
+  "textClasses": {
+    "callout": {
+      "fontSize": 36,
+      "fontFace": "Segoe UI Bold",
+      "color": "#FB7185"
+    },
+    "title": {
+      "fontSize": 13,
+      "fontFace": "Segoe UI Bold",
+      "color": "#F8FAFC"
+    },
+    "header": {
+      "fontSize": 11,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#F8FAFC"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#94A3B8"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "show": true,
+            "fontColor": { "solid": { "color": "#F8FAFC" } },
+            "fontSize": 13,
+            "fontFamily": "Segoe UI"
+          }
+        ],
+        "legend": [
+          {
+            "show": true,
+            "labelColor": { "solid": { "color": "#F8FAFC" } },
+            "fontSize": 10,
+            "fontFamily": "Segoe UI"
+          }
+        ],
+        "categoryAxis": [
+          {
+            "showAxisTitle": false,
+            "labelColor": { "solid": { "color": "#94A3B8" } },
+            "fontSize": 10,
+            "fontFamily": "Segoe UI",
+            "gridlineShow": false
+          }
+        ],
+        "valueAxis": [
+          {
+            "showAxisTitle": false,
+            "labelColor": { "solid": { "color": "#94A3B8" } },
+            "fontSize": 10,
+            "fontFamily": "Segoe UI",
+            "labelDisplayUnits": 0,
+            "gridlineShow": true,
+            "gridlineStyle": "dotted",
+            "gridlineColor": { "solid": { "color": "#334155" } }
+          }
+        ],
+        "labels": [
+          {
+            "color": { "solid": { "color": "#F8FAFC" } },
+            "fontSize": 10,
+            "fontFamily": "Segoe UI",
+            "labelDisplayUnits": 0
+          }
+        ]
+      }
+    }
+  }
+}
